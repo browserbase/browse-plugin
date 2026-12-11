@@ -9,7 +9,7 @@ codex plugin marketplace add browserbase/browse-plugin
 codex plugin add browse@browserbase
 ```
 
-Start a new Codex session to load the skill. The plugin requires a local executor and Node.js/npm to run the CLI. The skill checks for `browse` and installs it if needed; you can also install it yourself:
+Start a new Codex session to load the skill. Running the CLI requires a local executor, Node.js **22.18.0 or newer**, and npm. The skill checks for `browse` and installs it if needed; you can also install it yourself:
 
 ```bash
 npm install -g browse
@@ -19,6 +19,8 @@ browse --help
 Local browsing requires Chrome or Chromium. Browserbase cloud sessions require `BROWSERBASE_API_KEY` in the execution environment; installing this skill does not provision credentials or reuse a connected MCP server's credentials.
 
 ## Test a checkout
+
+The manifest checks support Node 20, as used in CI. Running `browse` still requires Node 22.18.0 or newer.
 
 ```bash
 node scripts/validate-template.mjs

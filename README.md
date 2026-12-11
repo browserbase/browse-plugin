@@ -37,7 +37,7 @@ Then just ask your agent:
 - *"Fill out the signup form on example.com."*
 - *"Take a screenshot of localhost:3000."*
 
-No local server, no build step, no API key required for local browsing.
+The CLI requires Node.js 22.18.0 or newer and npm. No local server, no build step, no API key required for local browsing.
 
 ### Browserbase cloud (optional)
 
