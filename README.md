@@ -24,7 +24,8 @@ See [`docs/add-a-plugin.md`](docs/add-a-plugin.md) for the full repo layout and 
 
 - **Claude Code**: add this repo as a plugin marketplace, then install the `browse` plugin.
 - **Cursor**: add the marketplace, then install `browse`.
-- **Codex / Grok**: add the repo as a plugin marketplace and install `browse`.
+- **Codex**: add this repo with `codex plugin marketplace add browserbase/browse-plugin`, then run `codex plugin add browse@browserbase`. See [Codex setup](docs/codex.md) for desktop and workspace distribution.
+- **Grok**: add the repo as a plugin marketplace and install `browse`.
 - **Muse Code**: install the native plugin from a local checkout or the marketplace. See [Muse Code setup](docs/muse-code.md).
 - **Gemini CLI**: install this repo as an extension (`gemini-extension.json` + `GEMINI.md`).
 - **Antigravity**: install with `agy plugin install https://github.com/browserbase/browse-plugin`.

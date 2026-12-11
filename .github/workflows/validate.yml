@@ -20,6 +20,9 @@ jobs:
       - name: Validate plugin structure
         run: node scripts/validate-template.mjs
 
+      - name: Test plugin validation
+        run: node --test scripts/validate-template.test.mjs
+
   # Tags plugin.json's current committed version if no matching tag exists
   # yet. Checked against tag existence, not a commit-to-commit diff, so a
   # version bump split across multiple commits (e.g. an unsquashed merge)

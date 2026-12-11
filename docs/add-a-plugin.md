@@ -19,7 +19,7 @@ If Browserbase ever needs a second distinct plugin, it belongs in its own dedica
 ├── .antigravity-plugin/plugin.json      # Antigravity plugin (discovers skills/ automatically)
 ├── gemini-extension.json                # Gemini CLI extension
 ├── GEMINI.md                            # Gemini context file (CLI-only, no mcpServers)
-├── plugin.json                          # Open Plugin spec manifest (vendor-neutral, e.g. `npx plugins add`)
+├── plugin.json                          # Agent Plugins manifest with OpenAI presentation metadata
 ├── assets/logo.svg
 ├── assets/logo-antigravity.svg          # Antigravity logo with transparent padding
 ├── skills/browse/SKILL.md               # YAML frontmatter: name + description
@@ -39,7 +39,7 @@ If Browserbase ever needs a second distinct plugin, it belongs in its own dedica
     └── sync-version.mjs                 # propagates plugin.json's version to the others; --check fails without writing
 ```
 
-Every per-format `plugin.json`'s `"skills"` and `"logo"` fields are relative to repo root (`./skills/`, `assets/logo.svg`), and every root marketplace file's `"source"`/`"path"` is `"."`. Muse uses `capabilities.skills[].path` to reference `skills/browse/SKILL.md` from the same repo root; see [Muse Code setup](muse-code.md). The root `plugin.json` is a separate, vendor-neutral manifest ([Open Plugin spec](https://github.com/vercel-labs/open-plugin-spec) v1.0.0); it doesn't replace or override any per-client manifest and only needs updating when the plugin's name, version, or metadata changes.
+Every per-format `plugin.json`'s `"skills"` and `"logo"` fields are relative to repo root (`./skills/`, `assets/logo.svg`), and every root marketplace file's `"source"`/`"path"` is `"."`. Muse uses `capabilities.skills[].path` to reference `skills/browse/SKILL.md` from the same repo root; see [Muse Code setup](muse-code.md). The root `plugin.json` uses [Agent Plugins 1.0](https://agent-plugins.org/schemas/1.0.0/plugin.schema.json). Its `extensions.com.openai` object supplies OpenAI presentation and local-executor settings; `.codex-plugin/plugin.json` is a compatibility fallback, not a merged configuration. Keep their shared metadata and settings identical. See [Codex setup](codex.md) for installation and workspace distribution.
 
 ## Updating the skill
 
@@ -49,7 +49,7 @@ Every per-format `plugin.json`'s `"skills"` and `"logo"` fields are relative to 
 
 ## Bumping the version
 
-`plugin.json`'s `version` tracks this repo's own release tags (`v0.1.0`, `v0.2.0`, ...), the same as the git tags already used for GitHub Releases. The published Cursor marketplace listing is built by `release.yml`, which only runs on a tag push — merging to `main` alone doesn't update it. `plugin.json` is the single source of truth for the other six: `.claude-plugin/plugin.json`, `.cursor-plugin/plugin.json`, `.grok-plugin/plugin.json`, `.muse-plugin/plugin.json`, `.antigravity-plugin/plugin.json`, and `gemini-extension.json` must all match it exactly.
+`plugin.json`'s `version` tracks this repo's own release tags (`v0.1.0`, `v0.2.0`, ...), the same as the git tags already used for GitHub Releases. The published Cursor marketplace listing is built by `release.yml`, which runs on tag pushes or an explicit workflow dispatch. `plugin.json` is the single source of truth for the other seven: `.claude-plugin/plugin.json`, `.codex-plugin/plugin.json`, `.cursor-plugin/plugin.json`, `.grok-plugin/plugin.json`, `.muse-plugin/plugin.json`, `.antigravity-plugin/plugin.json`, and `gemini-extension.json` must all match it exactly.
 
 To cut a release, bump `plugin.json`'s `version` and run:
 
@@ -57,15 +57,16 @@ To cut a release, bump `plugin.json`'s `version` and run:
 node scripts/sync-version.mjs
 ```
 
-CI fails if any of the seven drift out of sync. Once that PR merges to `main`, a second CI job (`tag-release`, in `.github/workflows/validate.yml`) detects the version change and pushes the matching `vX.Y.Z` tag automatically — no one runs `git tag` by hand. That tag push is what triggers `release.yml` to actually validate, package, and publish the release. If `plugin.json`'s version didn't change on a given push to `main`, or a tag for that version already exists, `tag-release` is a no-op.
+CI fails if any of the eight drift out of sync. Once that PR merges to `main`, a second CI job (`tag-release`, in `.github/workflows/validate.yml`) pushes the matching `vX.Y.Z` tag if it does not exist, then dispatches `release.yml` to validate, package, and publish it. If a tag for that version already exists, `tag-release` is a no-op.
 
 ## Validate
 
 ```bash
 node scripts/validate-template.mjs
+node --test scripts/validate-template.test.mjs
 ```
 
-Fix all reported errors before committing. This also runs in CI on every pull request and on pushes to `main` (`.github/workflows/validate.yml`).
+Fix all reported errors before committing. These checks run in CI on every pull request and on pushes to `main` (`.github/workflows/validate.yml`), including portable/Codex metadata, skill and logo paths, and version synchronization.
 
 ## Common pitfalls
 
