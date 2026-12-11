@@ -3,6 +3,7 @@
 import { promises as fs } from "node:fs";
 import path from "node:path";
 import process from "node:process";
+import { isDeepStrictEqual } from "node:util";
 import { computeExpectedGemini, GEMINI_PATH } from "./gemini-sync.mjs";
 import { getSourceVersion, replaceVersion, VERSION_TARGET_PATHS, SOURCE_VERSION_PATH } from "./version-sync.mjs";
 
@@ -357,12 +358,53 @@ async function main() {
     }
   }
 
+  await validateCodexPlugin();
   await validateAntigravityPlugin();
   await validateMusePlugin();
   await validateGeminiSync();
   await validateVersionSync();
 
   summarizeAndExit();
+}
+
+async function validateCodexPlugin() {
+  const portable = await readJsonFile(path.join(repoRoot, "plugin.json"), "Portable plugin manifest");
+  const codex = await readJsonFile(path.join(repoRoot, ".codex-plugin", "plugin.json"), "Codex plugin manifest");
+  if (!portable || !codex) return;
+  if (portable.$schema !== "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json") {
+    addError("plugin.json must declare the Agent Plugins 1.0 schema.");
+  }
+  if (portable.name !== "browse") addError('Portable plugin must use name "browse".');
+  for (const field of ["name", "version", "description", "author", "homepage", "repository", "license", "keywords"]) {
+    if (!isDeepStrictEqual(codex[field], portable[field])) {
+      addError(`Codex plugin ${field} must match plugin.json.`);
+    }
+  }
+  const openai = portable.extensions?.["com.openai"];
+  if (openai?.requires_local_executor !== true || codex.requires_local_executor !== true) {
+    addError("Both plugin manifests must require a local executor for the browse CLI.");
+  }
+  const presentation = openai?.interface;
+  if (!isDeepStrictEqual(codex.interface, presentation)) {
+    addError("Codex plugin interface must match plugin.json extensions.com.openai.interface.");
+  }
+  for (const field of ["displayName", "shortDescription", "longDescription", "developerName", "category", "websiteURL", "logo"]) {
+    if (typeof presentation?.[field] !== "string" || !presentation[field].trim()) {
+      addError(`OpenAI plugin interface ${field} is required.`);
+    }
+  }
+  if (typeof presentation?.shortDescription === "string" && [...presentation.shortDescription].length > 30) {
+    addError("OpenAI plugin shortDescription must not exceed 30 characters.");
+  }
+  if (presentation?.category !== "Developer Tools") addError('OpenAI browse category must be "Developer Tools".');
+  if (typeof presentation?.logo === "string" && presentation.logo.trim()) {
+    await validateReferencedPath(repoRoot, "interface.logo", presentation.logo, "Codex browse");
+  }
+  if (codex.skills !== "./skills/") addError('Codex plugin must declare skills "./skills/".');
+  await validateReferencedPath(repoRoot, "skills", "skills/browse/SKILL.md", "Codex browse");
+  const marketplace = await readJsonFile(path.join(repoRoot, ".agents", "plugins", "marketplace.json"), "Codex marketplace");
+  const entry = Array.isArray(marketplace?.plugins) ? marketplace.plugins.find((plugin) => plugin?.name === "browse") : null;
+  if (entry?.category !== presentation?.category) addError("Codex marketplace category must match the plugin interface.");
 }
 
 async function validateAntigravityPlugin() {
