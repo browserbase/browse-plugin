@@ -33,13 +33,16 @@ Use `browse <topic> --help` for exact flags before running unfamiliar commands.
 
 ## Browser Target Selection
 
+For `localhost`, loopback addresses (`127.0.0.1`, `::1`), private hosts, and local files, **pass `--local` on the first `browse open`**. Never open these targets in a remote session.
+
 For public sites, run `browse open <url>` without a mode flag. The CLI starts new sessions in Browserbase when `BROWSERBASE_API_KEY` is set. Without a key, let it use local Chrome or Chromium and mention once how to enable Browserbase.
 
 **Only a missing key triggers local fallback.** If Browserbase returns 401 or 403, stop and ask the user to check the key at https://browserbase.com/settings. Never unset the key or retry with `--local`, even if the CLI suggests it.
 
 ```bash
-browse open https://example.com
+browse open http://127.0.0.1:3000 --local
 browse open http://localhost:3000 --local
+browse open https://example.com
 browse open https://example.com --remote
 browse open https://example.com --remote --verified --proxies
 browse open https://example.com --auto-connect
@@ -47,7 +50,7 @@ browse open https://example.com --cdp 9222
 browse open https://example.com --cdp ws://127.0.0.1:9222/devtools/browser/<id>
 ```
 
-Use `--local` for localhost, private hosts, and local files. Never retry these targets remotely. Honor explicit browser and session choices. Use `--auto-connect` only when asked to attach to a running Chrome session.
+Honor explicit browser and session choices. Use `--auto-connect` only when asked to attach to a running Chrome session.
 
 For a Verified and/or proxied remote session, add `--verified` and/or `--proxies` to `--remote` — a single command that keeps the Browserbase session identity, so `browse status` and `browse doctor` report the session ID and live-view URL. `--verified` requires a Browserbase Scale plan. These flags only apply to `--remote` and are sticky for the session's lifetime, like `--headed`. Reach for `browse cloud sessions create` + `--cdp` only when you need session options `open` doesn't expose (region, keep-alive, contexts).
 
@@ -324,7 +327,7 @@ JSON output includes every match with full descriptions and ignores `--limit`; `
 2. Use `browse snapshot` before interacting so you have current refs.
 3. Re-run `browse snapshot` after navigation or DOM-changing actions because refs can change.
 4. Prefer refs from snapshots for clicks and uploads; use selectors or XPath when refs are unavailable.
-5. Leave public sites on the CLI default. Use `--local` for localhost, private hosts, and local files.
+5. Use `--local` for localhost, loopback addresses, private hosts, and local files. Leave public sites on the CLI default.
 6. Use a distinct `--session <name>` for each parallel or long-running task; commands without the flag share the `default` session.
 7. Use `--auto-connect` only when attaching to an existing debuggable local Chrome session is intended.
 8. Use `browse doctor` when session startup, browser discovery, CDP attach, or Browserbase auth looks wrong.
