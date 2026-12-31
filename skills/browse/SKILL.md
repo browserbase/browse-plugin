@@ -59,6 +59,7 @@ For public sites, run `browse open <url>` without a mode flag. The CLI starts ne
 
 ```bash
 browse open http://127.0.0.1:3000 --local
+browse open 'http://[::1]:3000' --local
 browse open http://localhost:3000 --local
 browse open https://example.com
 browse open https://example.com --remote
@@ -86,9 +87,10 @@ export BROWSERBASE_API_KEY=...
 
 ## Browser Automation Workflow
 
-Start by opening the page, then inspect state, act, and verify.
+Run `browse status` before the first `open` for each session. If it returns a `pid`, leave that session running. Otherwise, **finish with `browse stop`**, even if `BROWSE_SESSION` was assigned, unless the user asks to keep it open.
 
 ```bash
+browse status --session research
 browse open https://example.com --session research
 browse snapshot --session research
 browse get title --session research
@@ -349,8 +351,8 @@ JSON output includes every match with full descriptions and ignores `--limit`; `
 6. Use a distinct `--session <name>` for each parallel or long-running task; commands without the flag share the `default` session.
 7. Use `--auto-connect` only when attaching to an existing debuggable local Chrome session is intended.
 8. Use `browse doctor` when session startup, browser discovery, CDP attach, or Browserbase auth looks wrong.
-9. Keep the selected browser mode on retries. If the same command fails twice, stop and run `browse doctor --json`.
-10. Use `browse stop` (or `browse stop --session <name>`) when finished to clean up daemon state.
+9. If Browserbase returns 401 or 403, ask the user to check their API key and project access before retrying. For other errors, keep the same browser mode and run `browse doctor --json` after two failures.
+10. **Run `browse stop` before reporting results or errors** for each session you started, unless asked to keep it open.
 11. For unfamiliar command details, run `browse <topic> --help` and follow the exact dash-case flags.
 
 ## Troubleshooting
