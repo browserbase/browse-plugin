@@ -51,11 +51,17 @@ Use `browse <topic> --help` for exact flags before running unfamiliar commands.
 
 ## Browser Target Selection
 
-Browser driver commands auto-start the browse daemon when needed. Choose the browser target per command with flags:
+For `localhost`, loopback addresses (`127.0.0.1`, `::1`), private hosts, and local files, **pass `--local` on the first `browse open`**. Never open these targets in a remote session.
+
+For public sites, run `browse open <url>` without a mode flag. The CLI starts new sessions in Browserbase when `BROWSERBASE_API_KEY` is set. Without a key, let it use local Chrome or Chromium and mention once how to enable Browserbase.
+
+**Only a missing key triggers local fallback.** If Browserbase returns 401 or 403, stop and ask the user to check the key at https://browserbase.com/settings. Never unset the key or retry with `--local`, even if the CLI suggests it.
 
 ```bash
-browse open https://example.com --local
-browse open https://example.com --local --headed
+browse open http://127.0.0.1:3000 --local
+browse open 'http://[::1]:3000' --local
+browse open http://localhost:3000 --local
+browse open https://example.com
 browse open https://example.com --remote
 browse open https://example.com --remote --verified --proxies
 browse open https://example.com --auto-connect
@@ -63,22 +69,15 @@ browse open https://example.com --cdp 9222
 browse open https://example.com --cdp ws://127.0.0.1:9222/devtools/browser/<id>
 ```
 
-Use local mode for development, localhost, trusted sites, and fast iteration. Use `--auto-connect` only when the user explicitly wants to attach to an already-running debuggable Chrome session with existing cookies or login state; use `--local` when no debuggable Chrome is available. Use remote mode when Browserbase credentials are available and the site needs hosted browser infrastructure, Verified browser mode, CAPTCHA solving, proxies, or session persistence.
-
-`--local` requires Chrome or Chromium already installed on the machine. In containers, CI, and sandboxes with no browser installed, use `--remote` instead of `--local`. If `--local` fails with "No Chrome or Chromium found" and `BROWSERBASE_API_KEY` is set, switch to `--remote` — do not retry `--local`.
+Honor explicit browser and session choices. Use `--auto-connect` only when asked to attach to a running Chrome session.
 
 For a Verified and/or proxied remote session, add `--verified` and/or `--proxies` to `--remote` — a single command that keeps the Browserbase session identity, so `browse status` and `browse doctor` report the session ID and live-view URL. `--verified` requires a Browserbase Scale plan. These flags only apply to `--remote` and are sticky for the session's lifetime, like `--headed`. Reach for `browse cloud sessions create` + `--cdp` only when you need session options `open` doesn't expose (region, keep-alive, contexts).
 
-Choose headed/headless and local/remote mode when starting a session. A running session keeps its mode: passing a conflicting flag such as `--headed` to an already-running headless session fails until you run `browse stop --session <name>` or target a different session.
+A running session keeps its browser and headed mode. If you need a different mode, start a separate named session. Before replying, run `browse stop` for each session you started, even on failure. Leave existing sessions open and honor requests to keep a session running.
 
 Use named sessions for any non-trivial work, especially when multiple agents or parallel tasks may run at once. Every browser command accepts `--session <name>` (or `-s <name>`); the `BROWSE_SESSION` env var sets the default, and commands without either share the `default` session.
 
 If `BROWSE_SESSION` is already set in the environment, every command already targets that session — do not pass `--session` or invent a new name. An explicit `--session <name>` always overrides `BROWSE_SESSION` for that command, so only pass it to deliberately target a different session.
-
-```bash
-browse open https://example.com --session research --local
-browse snapshot --session research
-```
 
 Remote browser and cloud API commands require:
 
@@ -88,14 +87,13 @@ export BROWSERBASE_API_KEY=...
 
 ## Browser Automation Workflow
 
-Start by opening the page, then inspect state, act, and verify.
+Run `browse status` before the first `open` for each session. If it returns a `pid`, leave that session running. Otherwise, **finish with `browse stop`**, even if `BROWSE_SESSION` was assigned, unless the user asks to keep it open.
 
 ```bash
-browse open https://example.com --session research --local
+browse status --session research
+browse open https://example.com --session research
 browse snapshot --session research
-browse click @0-5 --session research
-browse type "hello" --session research
-browse snapshot --session research
+browse get title --session research
 browse stop --session research
 ```
 
@@ -108,8 +106,8 @@ Refs are refreshed on every snapshot. After clicks, form submits, navigation, or
 Use a different `--session` value for each independent browser task. Sessions isolate tabs, cookies, refs, and daemon state; parallel tasks that omit `--session` share the `default` session and overwrite each other's active page.
 
 ```bash
-browse open https://example.com/search-a --session search-a --local
-browse open https://example.com/search-b --session search-b --local
+browse open https://example.com/search-a --session search-a
+browse open https://example.com/search-b --session search-b
 browse snapshot --session search-a
 browse snapshot --session search-b
 ```
@@ -349,24 +347,20 @@ JSON output includes every match with full descriptions and ignores `--limit`; `
 2. Use `browse snapshot` before interacting so you have current refs.
 3. Re-run `browse snapshot` after navigation or DOM-changing actions because refs can change.
 4. Prefer refs from snapshots for clicks and uploads; use selectors or XPath when refs are unavailable.
-5. Use `--local` for localhost and repeatable development; use `--remote` for protected sites or Browserbase-specific behavior.
+5. Use `--local` for localhost, loopback addresses, private hosts, and local files. Leave public sites on the CLI default.
 6. Use a distinct `--session <name>` for each parallel or long-running task; commands without the flag share the `default` session.
 7. Use `--auto-connect` only when attaching to an existing debuggable local Chrome session is intended.
 8. Use `browse doctor` when session startup, browser discovery, CDP attach, or Browserbase auth looks wrong.
-9. Never retry a failing command unchanged. If the same command fails twice with the same error, stop — run `browse doctor --json`, then change approach (fix the key, switch `--local`/`--remote`, or `browse stop --force` and start fresh). Repeating an identical failing command will keep failing.
-10. Use `browse stop` (or `browse stop --session <name>`) when finished to clean up daemon state.
+9. If Browserbase returns 401 or 403, ask the user to check their API key and project access before retrying. For other errors, keep the same browser mode and run `browse doctor --json` after two failures.
+10. **Run `browse stop` before reporting results or errors** for each session you started, unless asked to keep it open.
 11. For unfamiliar command details, run `browse <topic> --help` and follow the exact dash-case flags.
 
 ## Troubleshooting
 
 - "No active page": run `browse status --session <name>`, then `browse open <url> --session <name>` or `browse tab new <url> --session <name>`; use `browse stop --force` if the daemon is stale.
-- Chrome not found: use `--remote` with Browserbase credentials, install Chrome, or attach with `--cdp`.
+- If Chrome is missing, ask the user to install Chrome or Chromium.
 - Action fails: run `browse snapshot` and use a visible ref from the current page state.
-- 401 Unauthorized on `open`, `get`, or other driver commands: a set `BROWSERBASE_API_KEY` makes `browse` default to remote mode. Fix the key at https://browserbase.com/settings, unset it, or pass `--local` to run a managed local browser (no key needed).
-- Same command fails twice with the same error: stop retrying — never retry a failing command unchanged. Init failures are cached for several seconds, so instant retries return identical errors. Run `browse doctor --json`, then change approach: fix the key, switch `--local`/`--remote`, or `browse stop --force` and start fresh.
-- Remote command fails: verify `BROWSERBASE_API_KEY` and inspect `browse cloud projects list`.
 - Session setup is unclear: run `browse doctor` or `browse doctor --json`.
-- Protected site blocks local mode: retry with `--remote`.
 - `browse skills find` returns nothing: broaden the query — bare domain, then site name, then a task keyword or synonym.
 - `browse skills add` fails on `npx`: install Node.js from https://nodejs.org, then rerun.
 - Newly added skill is not available: it installs for future sessions; list installed skills or start a new agent session.

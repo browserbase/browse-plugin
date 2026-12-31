@@ -28,15 +28,15 @@ See [`docs/add-a-plugin.md`](docs/add-a-plugin.md) for the full repo layout and 
 - **Muse Code**: install the native plugin from a local checkout or the marketplace. See [Muse Code setup](docs/muse-code.md).
 - **Gemini CLI**: install this repo as an extension (`gemini-extension.json` + `GEMINI.md`).
 - **Antigravity**: install with `agy plugin install https://github.com/browserbase/browse-plugin`.
-- **OpenCode**: `opencode plugin add @browserbasehq/opencode` or add `"@browserbasehq/opencode"` to `plugins` in your `opencode.jsonc`. Then install the CLI: `npm install -g browse`.
+- **OpenCode**: `opencode plugin add @browserbasehq/opencode` or add `"@browserbasehq/opencode"` to `plugins` in your `opencode.jsonc`.
+
+Install the CLI with `npm install -g browse`. Set `BROWSERBASE_API_KEY` for cloud browsing.
 
 Then just ask your agent:
 
 - *"Go to Hacker News and get the top 5 stories."*
 - *"Fill out the signup form on example.com."*
 - *"Take a screenshot of localhost:3000."*
-
-No local server, no build step, no API key required for local browsing.
 
 ### Browserbase cloud (optional)
 
@@ -46,7 +46,7 @@ Remote stealth sessions, proxies, and CAPTCHA solving use a Browserbase API key:
 export BROWSERBASE_API_KEY="your-api-key"
 ```
 
-Get a key at [browserbase.com/settings](https://browserbase.com/settings). Local mode uses Chrome/Chromium on your machine and needs no key.
+Get a key at [browserbase.com/settings](https://browserbase.com/settings).
 
 ## Resources
 
